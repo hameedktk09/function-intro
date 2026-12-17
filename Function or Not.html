@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Function or Not a Function</title>
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mathjs/11.8.0/math.min.js"></script>
+<script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
+<script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+<style>
+    body {
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        text-align: center;
+        margin: 10px;
+        background: #f8f9fa;
+        color: #333;
+    }
+    .container {
+        max-width: 750px;
+        margin:  auto;
+        background: white;
+        padding: 20px;
+        border-radius: 12px;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        position: relative;
+    }
+    h1 {
+        font-size: 28px;
+        margin-bottom: 15px;
+        color: #2a3a5f;
+    }
+
+    .controls {
+        display: flex;
+        gap: 15px;
+        align-items: center;
+        flex-wrap: wrap;
+        justify-content: center;
+        margin-bottom: 10px;
+        background: #e9ecef;
+        padding: 15px;
+        border-radius: 10px;
+    }
+    .control-group {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    label {
+        font-weight: bold;
+        margin-bottom: 5px;
+        color: #2a3a5f;
+    }
+    input[type=text] {
+        padding: 10px 10px;
+        font-size: 16px;
+        border: 2px solid #ccd4ff;
+        border-radius: 8px;
+        width: 150px;
+        transition: border-color 0.3s;
+    }
+    input[type=text]:focus {
+        border-color: #4c6ef5;
+        outline: none;
+    }
+
+    button {
+        padding: 10.5px 14px;
+        border-radius: 8px;
+        border: none;
+        background: #4c6ef5;
+        color: #fff;
+        cursor: pointer;
+        font-weight: bold;
+        font-size: 15px;
+        margin: 5px;
+        transition: background 0.3s;
+    }
+
+    button:hover {
+        background: #33CC33;
+    }
+
+    button:disabled {
+        background: #adb5bd;
+        cursor: not-allowed;
+    }
+
+    #diagram {
+        width: 100%;
+        height: 570px;
+        border: 0;
+        background: #fff;
+        margin: 0;
+        border-radius: 8px;
+    }
+
+    .oval {
+        stroke: #2a3a5f;
+        stroke-width: 1.6;
+        fill: none;
+    }
+
+    .valtext {
+        font-family: 'Times New Roman', Times, serif;
+        font-weight: bold;
+        font-size: 20px;
+        fill: #111;
+        text-anchor: middle;
+        dominant-baseline: middle;
+    }
+
+    .arrow {
+        stroke-width: 1.8;
+        fill: none;
+    }
+
+    .top-arrow {
+        stroke: #2a3a5f;
+        stroke-width: 2;
+        fill: none;
+    }
+
+    .label-text {
+        font-family: 'Times New Roman', Times, serif;
+        font-style: italic;
+        font-weight: bold;
+        font-size: 24px;
+        fill: #2a3a5f;
+        text-anchor: middle;
+    }
+
+    .function-label {
+        font-size: 22px;
+        font-weight: bold;
+        fill: #2b8a3e;
+    }
+
+    #go {
+        margin-top: 29px;
+    }
+
+    .error-message {
+        color: #e03131;
+        font-weight: bold;
+        margin-top: 10px;
+        padding: 10px;
+        background: #ffe3e3;
+        border-radius: 6px;
+        display: none;
+    }
+
+    
+
+    /* MathJax styling */
+    .MathJax {
+        font-size: 18px !important;
+    }
+
+    .math-svg {
+        overflow: visible;
+    }
+
+    .function-on-curve {
+        position: absolute;
+        top: 215px; 
+        left: 50%;
+        transform: translateX(-50%);
+        background: #F8F8F8;
+        padding: 5px 15px;
+        border-radius: 5px;
+        box-shadow: 0 0px 1px rgba(0,0,0,0.2);
+        z-index: 5;
+    }
+    
+    /* Styles for the Results Section */
+    .results-section {
+        margin-top: 0px; 
+        padding: 20px;
+        background: #e9ecef;
+        border-radius: 10px;
+        text-align: left;
+    }
+    .qa-block {
+        margin-bottom: 10px; 
+        border-bottom: 1px dashed #ccc;
+        padding-bottom: 5px; 
+    }
+    .qa-block:last-child {
+        border-bottom: none;
+    }
+    .question {
+        font-weight: bold;
+        color: #2a3a5f;
+        margin-top: 10px;
+        display: block; 
+    }
+    .answer {
+        margin-bottom: 8px; 
+        padding: 8px;
+        background: #fff;
+        border-radius: 6px;
+        border-left: 5px solid #4c6ef5;
+        font-size: 16px;
+        display: none;
+    }
+    .answer.no-function {
+        border-left: 5px solid #e03131;
+    }
+    .answer.yes-function {
+        border-left: 5px solid #2b8a3e;
+    }
+    .toggle-answer-btn {
+        padding: 8px 12px;
+        background: #4c6ef5;
+        color: white;
+        border: none;
+        border-radius: 6px;
+        cursor: pointer;
+        font-weight: bold;
+        transition: background 0.3s;
+        margin: 5px 0 10px 0;
+        display: block; 
+        width: 200px;
+    }
+    .toggle-answer-btn:hover {
+        background: #364fc7;
+    }
+</style>
+</head>
+<body>
+<div class="container">
+    <h1>Function or Not a Function</h1>
+
+    <div class="controls">
+        <div class="control-group">
+            <label for="domain">Domain (x ∈ A):</label>
+            <input id="domain" type="text" value="0,1,-4,4" size="15" placeholder="1,2,3">
+        </div>
+        <div class="control-group">
+            <label for="fx">Function Expression:</label>
+            <input id="fx" type="text" value="f(x) = \sqrt{x}" size="20" placeholder="e.g., f(x) = \frac{1}{x}">
+        </div>
+        <div class="control-group">
+            <button id="go">Generate Mapping</button>
+        </div>
+    </div>
+
+    <div id="function-preview" class="function-preview"></div>
+
+    <div id="function-on-curve" class="function-on-curve"></div>
+
+    <div id="error-message" class="error-message"></div>
+
+    <svg id="diagram" viewBox="0 0 950 550" preserveAspectRatio="xMidYMid meet"></svg>
+
+    <div id="results-section" class="results-section">
+        
+        <div class="qa-block" data-id="q1">
+            <div class="question">(1). Identify whether  the given Venn diagram is a Function??</div>
+            <button class="toggle-answer-btn" data-target="q1-answer">Show the Answer</button>
+            <div id="q1-answer" class="answer">...</div>
+        </div>
+        
+        <div class="qa-block" data-id="q2">
+            <div class="question">(2). Why?</div>
+            <button class="toggle-answer-btn" data-target="q2-answer">Show the Answer</button>
+            <div id="q2-answer" class="answer">...</div>
+        </div>
+
+        <div class="qa-block" data-id="q3">
+            <div class="question">(3). What is the relation between A and B?</div>
+            <button class="toggle-answer-btn" data-target="q3-answer">Show the Answer</button>
+            <div id="q3-answer" class="answer">...</div>
+        </div>
+    </div>
+    </div>
+
+<script>
+(function(){
+const svg = document.getElementById('diagram');
+const domainInput = document.getElementById('domain');
+const fxInput = document.getElementById('fx');
+const go = document.getElementById('go');
+const errorMessage = document.getElementById('error-message');
+const functionPreview = document.getElementById('function-preview');
+const functionOnCurve = document.getElementById('function-on-curve');
+// REMOVED: const labelCover = document.getElementById('labelCover');
+
+// New DOM elements for answers and toggle button
+const q1Answer = document.getElementById('q1-answer');
+const q2Answer = document.getElementById('q2-answer');
+const q3Answer = document.getElementById('q3-answer');
+const toggleButtons = document.querySelectorAll('.toggle-answer-btn');
+
+function showError(message) {
+    errorMessage.textContent = message;
+    errorMessage.style.display = 'block';
+}
+
+function hideMessages() {
+    errorMessage.style.display = 'none';
+}
+
+function safeParseNumber(s){
+    const n = Number(s);
+    return Number.isFinite(n) ? n : NaN;
+}
+
+// Update function preview
+function updateFunctionPreview() {
+    const fullInput = fxInput.value.trim();
+    if (fullInput) {
+        let fname = "f(x)", expr = fullInput;
+        if(fullInput.includes("=")) {
+            const parts = fullInput.split("=");
+            fname = parts[0].trim();
+            expr = parts[1].trim();
+        } else {
+             expr = fullInput;
+        }
+
+        functionOnCurve.innerHTML = `\\(${fname}\\)`;
+        MathJax.typesetPromise([functionPreview, functionOnCurve]).catch(err => {
+            console.error('MathJax error:', err);
+            functionPreview.textContent = `${fname} = ${expr}`;
+            functionOnCurve.textContent = `${fname}`;
+        });
+    } else {
+        functionOnCurve.innerHTML = '';
+    }
+}
+
+// Function to convert LaTeX to mathjs syntax
+function convertLatexToMathJS(latexExpr) {
+    return latexExpr
+        .replace(/\\sqrt\[(\d+)\]{(.+?)}/g, 'nthRoot($2, $1)')
+        .replace(/\\sqrt{(.+?)}/g, 'sqrt($1)')
+        .replace(/\\frac{(.+?)}{(.+?)}/g, '($1)/($2)')
+        .replace(/\\dfrac{(.+?)}{(.+?)}/g, '($1)/($2)')
+        .replace(/\\cbrt{(.+?)}/g, 'cbrt($1)')
+        .replace(/\^\{(.+?)\}/g, '^($1)')
+        .replace(/\|(.+?)\|/g, 'abs($1)')
+        .replace(/\\log{(.+?)}/g, 'log($1)')
+        .replace(/\\ln{(.+?)}/g, 'ln($1)')
+        .replace(/\\sin{(.+?)}/g, 'sin($1)')
+        .replace(/\\cos{(.+?)}/g, 'cos($1)')
+        .replace(/\\tan{(.+?)}/g, 'tan($1)');
+}
+
+// Format numbers as fractions or decimals
+function formatVal(v, isFractional, isRoot) {
+    if (!Number.isFinite(v)) return 'undefined';
+
+    if (Math.abs(v - Math.round(v)) < 1e-10) {
+        return Math.round(v).toString();
+    }
+    
+    if (isFractional) {
+        const tolerance = 1e-6;
+        for (let i = 1; i <= 100; i++) {
+            const numerator = Math.round(v * i);
+            if (Math.abs(v - numerator / i) < tolerance) {
+                return `${numerator}/${i}`;
+            }
+        }
+    }
+
+    if (isRoot) {
+        return v.toFixed(2);
+    }
+    
+    return v.toFixed(1);
+}
+
+
+function evaluateExpression(expr, xVal){
+    try{
+        const isFractional = expr.includes('\\frac') || expr.includes('\\dfrac');
+        const isRoot = expr.includes('\\sqrt') || expr.includes('\\cbrt');
+        
+        const scope = {
+            x: xVal,
+            abs: Math.abs,
+            sqrt: Math.sqrt,
+            cbrt: Math.cbrt,
+            nthRoot: (x, n) => Math.pow(x, 1/n),
+            sin: Math.sin,
+            cos: Math.cos,
+            tan: Math.tan,
+            cot: z => Math.abs(z) > 1e-10 ? 1/Math.tan(z) : NaN,
+            sec: z => Math.abs(Math.cos(z)) > 1e-10 ? 1/Math.cos(z) : NaN,
+            csc: z => Math.abs(Math.sin(z)) > 1e-10 ? 1/Math.sin(z) : NaN,
+            log: Math.log,
+            ln: Math.log,
+            log10: Math.log10,
+            exp: Math.exp,
+            e: Math.E,
+            pi: Math.PI
+        };
+
+        const sqrtMatch = expr.match(/\\sqrt{(.+?)}/);
+        
+        if (sqrtMatch && isRoot) {
+            const sqrtTermLatex = sqrtMatch[0]; 
+            const termUnderRootLatex = sqrtMatch[1]; 
+            
+            const mathJSUnderRoot = convertLatexToMathJS(termUnderRootLatex);
+            const valueUnderRoot = math.evaluate(mathJSUnderRoot, scope);
+
+            if (valueUnderRoot < 0) return [NaN];
+
+            const remainingExprLatex = expr.replace(sqrtTermLatex, '0');
+            const remainingExprMathJS = convertLatexToMathJS(remainingExprLatex);
+            let constantTerm = 0;
+            try {
+                constantTerm = math.evaluate(remainingExprMathJS, scope);
+            } catch (e) {
+                constantTerm = 0;
+            }
+
+            const root = Math.sqrt(valueUnderRoot);
+            
+            if (Number.isFinite(constantTerm)) {
+                return [constantTerm + root, constantTerm - root];
+            } else {
+                return [NaN];
+            }
+        }
+        
+        const mathJSExpr = convertLatexToMathJS(expr);
+        let r = math.evaluate(mathJSExpr, scope);
+        if(typeof r === 'number') {
+            return [r];
+        }
+        if(Array.isArray(r)) {
+            if (r.length === 2 && isRoot) {
+                return r;
+            }
+            return r;
+        }
+
+        return [NaN];
+    }catch(e){
+        console.error("Evaluation error:", e);
+        return [NaN];
+    }
+}
+
+
+function draw(){
+    hideMessages();
+    go.disabled = true;
+    go.textContent = "Generating...";
+
+    // MODIFIED: Ensure function label on curve is visible
+    functionOnCurve.style.display = 'block'; 
+    
+    // Reset answers to hidden state
+    q1Answer.style.display = 'none';
+    q2Answer.style.display = 'none';
+    q3Answer.style.display = 'none';
+    
+    // Reset buttons to 'Show the Answer' state
+    toggleButtons.forEach(button => {
+        button.textContent = 'Show the Answer';
+        button.style.background = '#4c6ef5';
+    });
+
+    setTimeout(() => {
+        try {
+            const domainText = domainInput.value.trim();
+            if (!domainText) {
+                showError("Please enter at least one domain value.");
+                go.disabled = false;
+                go.textContent = "Generate Mapping";
+                return;
+            }
+
+            const domainVals = domainText.split(',').map(s => {
+                const num = safeParseNumber(s.trim());
+                return isNaN(num) ? s.trim() : num;
+            }).filter(val => val !== '');
+
+            if (domainVals.length === 0) {
+                showError("Please enter valid domain values.");
+                go.disabled = false;
+                go.textContent = "Generate Mapping";
+                return;
+            }
+
+            let fullInput = fxInput.value.trim();
+            if (!fullInput) {
+                showError("Please enter a function expression.");
+                go.disabled = false;
+                go.textContent = "Generate Mapping";
+                return;
+            }
+            
+            let fname = "f(x)", expr = fullInput;
+            if(fullInput.includes("=")) {
+                const parts = fullInput.split("=");
+                fname = parts[0].trim();
+                expr = parts[1].trim();
+            } else {
+                 expr = fullInput;
+            }
+            
+            const isFractional = expr.includes('\\frac') || expr.includes('\\dfrac');
+            const isRoot = expr.includes('\\sqrt') || expr.includes('\\cbrt');
+
+            const outputsPerX = domainVals.map(x => evaluateExpression(expr, x));
+            const allOutputs = [];
+            outputsPerX.forEach(arr => {
+                arr.forEach(v => {
+                    const fv = formatVal(v, isFractional, isRoot);
+                    if(fv !== 'undefined' && !allOutputs.includes(fv)) allOutputs.push(fv);
+                });
+            });
+
+            // --- FUNCTION ANALYSIS LOGIC ---
+            let isFunction = true;
+            let hasOneToMany = false;
+            let hasNoImage = false;
+
+            outputsPerX.forEach((outputs, index) => {
+                const validOutputs = outputs.filter(v => Number.isFinite(v));
+                
+                if (validOutputs.length > 1) {
+                    hasOneToMany = true;
+                }
+
+                if (validOutputs.length === 0) {
+                    hasNoImage = true;
+                }
+            });
+
+            if (hasOneToMany || hasNoImage) {
+                isFunction = false;
+            }
+            // --- END FUNCTION ANALYSIS LOGIC ---
+
+            // --- ANSWER GENERATION ---
+
+            if (isFunction) {
+                q1Answer.textContent = "Yes, it is a Function.";
+                q1Answer.className = "answer yes-function";
+                q2Answer.textContent = "Because each element in the domain (A) yields exactly one element in the codomain (B).";
+            } else {
+                q1Answer.textContent = "No, it is Not a Function.";
+                q1Answer.className = "answer no-function";
+                
+                let reason = "";
+                if (hasOneToMany) {
+                    reason += `At least one element in the domain (A) yields more than one value in the codomain (B).`;
+                }
+                
+                if (hasNoImage) {
+                    if (reason) {
+                        if (hasOneToMany) {
+                           reason += " Also ";
+                        } else {
+                           reason += "Because ";
+                        }
+                    } else {
+                        reason += "Because ";
+                    }
+                    reason += `At least one element in the domain (A) does not yield any value in the codomain (B).`;
+                }
+                
+                if (hasOneToMany && hasNoImage) {
+                     q2Answer.textContent = "Because " + reason;
+                } else if (hasOneToMany) {
+                    q2Answer.textContent = "Because " + reason;
+                } else if (hasNoImage) {
+                    q2Answer.textContent = reason;
+                } else {
+                    q2Answer.textContent = "The relation fails the function test for the defined domain.";
+                }
+            }
+            
+            // Q3: Display the function expression including the name (fullInput) in MathJax
+            q3Answer.innerHTML = `The relation is defined by \\(${fullInput}\\)`;
+            
+            MathJax.typesetPromise([q3Answer]).catch(err => {
+                console.error("MathJax rendering error for Q3:", err);
+                q3Answer.innerHTML = `The relation is defined by ${fullInput}`;
+            });
+            // --- END ANSWER GENERATION ---
+
+            // --- SVG DRAWING LOGIC ---
+            const leftCx = 300, rightCx = 650, midY = 220, leftRx = 100, rightRx = 100, leftRy = 180, rightRy = 180, spacing = 40;
+
+            while(svg.firstChild) svg.removeChild(svg.firstChild);
+
+            const defs = document.createElementNS('http://www.w3.org/2000/svg','defs');
+            defs.innerHTML = `<marker id="arrowhead" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto"><polygon points="0 0, 10 3.5, 0 7" fill="#4c6ef5" /></marker>
+                            <marker id="topArrow" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2a3a5f" /></marker>`;
+            svg.appendChild(defs);
+
+            const leftEllipse = document.createElementNS('http://www.w3.org/2000/svg','ellipse');
+            leftEllipse.setAttribute('cx', leftCx);
+            leftEllipse.setAttribute('cy', midY);
+            leftEllipse.setAttribute('rx', leftRx);
+            leftEllipse.setAttribute('ry', leftRy);
+            leftEllipse.setAttribute('class','oval');
+            svg.appendChild(leftEllipse);
+
+            const rightEllipse = document.createElementNS('http://www.w3.org/2000/svg','ellipse');
+            rightEllipse.setAttribute('cx', rightCx);
+            rightEllipse.setAttribute('cy', midY);
+            rightEllipse.setAttribute('rx', rightRx);
+            rightEllipse.setAttribute('ry', rightRy);
+            rightEllipse.setAttribute('class','oval');
+            svg.appendChild(rightEllipse);
+
+            const sx = leftCx, sy = midY - leftRy, ex = rightCx, ey = midY - rightRy, dx = ex - sx, topOffset = 120;
+            const c1x = sx + dx * 0.25, c2x = sx + dx * 0.75, c1y = sy - topOffset, c2y = ey - topOffset;
+            const topPath = document.createElementNS('http://www.w3.org/2000/svg','path');
+            topPath.setAttribute('d', `M ${sx} ${sy} C ${c1x} ${c1y} ${c2x} ${c2y} ${ex} ${ey}`);
+            topPath.setAttribute('class','top-arrow');
+            topPath.setAttribute('marker-end','url(#topArrow)');
+            topPath.setAttribute('stroke-linecap','round');
+            svg.appendChild(topPath);
+
+            const setALabel = document.createElementNS('http://www.w3.org/2000/svg','text');
+            setALabel.setAttribute('x', leftCx);
+            setALabel.setAttribute('y', midY + leftRy + 40);
+            setALabel.setAttribute('class','label-text');
+            setALabel.setAttribute('font-size','22');
+            setALabel.textContent = 'x ∈ A';
+            svg.appendChild(setALabel);
+
+            const setBLabel = document.createElementNS('http://www.w3.org/2000/svg','text');
+            setBLabel.setAttribute('x', rightCx);
+            setBLabel.setAttribute('y', midY + rightRy + 40);
+            setBLabel.setAttribute('class','label-text');
+            setBLabel.setAttribute('font-size','22');
+            setBLabel.textContent = 'y ∈ B';
+            svg.appendChild(setBLabel);
+
+            const leftPoints = [];
+            const leftStartY = midY - ((domainVals.length - 1) * spacing) / 2;
+            domainVals.forEach((v, i) => {
+                const y = leftStartY + i * spacing;
+                const t = document.createElementNS('http://www.w3.org/2000/svg','text');
+                t.setAttribute('x', leftCx - 5);
+                t.setAttribute('y', y);
+                t.setAttribute('class','valtext');
+                t.textContent = v;
+                svg.appendChild(t);
+                leftPoints.push({x: leftCx, y, val: v});
+            });
+
+            const rightPoints = [];
+            const yPositions = {};
+            allOutputs.forEach((ov, i) => {
+                const y = midY - ((allOutputs.length - 1) * spacing) / 2 + i * spacing;
+                if(!yPositions[ov]) yPositions[ov] = [];
+                yPositions[ov].push(y);
+                const t = document.createElementNS('http://www.w3.org/2000/svg','text');
+                t.setAttribute('x', rightCx + 5);
+                t.setAttribute('y', y);
+                t.setAttribute('class','valtext');
+                t.textContent = ov;
+                svg.appendChild(t);
+                rightPoints.push({x: rightCx, y, val: ov});
+            });
+
+            const startX = leftCx + leftRx * 0.25, endX = rightCx - rightRx * 0.25, usedTargets = {};
+            const colors = ['#4c6ef5', '#e03131', '#2b8a3e', '#e67700', '#9c36b5', '#0b7285'];
+
+            leftPoints.forEach((lp, i) => {
+                const outs = outputsPerX[i].map(v => formatVal(v, isFractional, isRoot));
+                outs.forEach(ov => {
+                    if (ov !== 'undefined') {
+                        const targets = yPositions[ov] || [];
+                        const key = lp.val + "_" + ov;
+                        const count = usedTargets[key] || 0;
+                        const finalTargetY = targets[count % targets.length];
+                        usedTargets[key] = count + 1;
+
+                        const line = document.createElementNS('http://www.w3.org/2000/svg','line');
+                        line.setAttribute('x1', startX);
+                        line.setAttribute('y1', lp.y);
+                        line.setAttribute('x2', endX);
+                        line.setAttribute('y2', finalTargetY);
+                        line.setAttribute('class','arrow');
+                        line.setAttribute('stroke', colors[i % colors.length]);
+                        line.setAttribute('marker-end','url(#arrowhead)');
+                        svg.appendChild(line);
+                    }
+                });
+            });
+            // --- END SVG DRAWING LOGIC ---
+
+        } catch (error) {
+            console.error("Error generating visualization:", error);
+            showError("An error occurred while generating the visualization. Please check your inputs.");
+            
+            // Set error states for answers
+            q1Answer.textContent = "Error: Could not evaluate mapping.";
+            q2Answer.textContent = "Please check the expression and domain for valid inputs.";
+            q3Answer.textContent = "Unknown";
+
+        } finally {
+            go.disabled = false;
+            go.textContent = "Generate Mapping";
+        }
+    }, 50);
+}
+
+// Event listeners for individual toggle buttons
+toggleButtons.forEach(button => {
+    button.addEventListener('click', function() {
+        const targetId = this.getAttribute('data-target');
+        const targetElement = document.getElementById(targetId);
+
+        if (targetElement.style.display === 'block') {
+            targetElement.style.display = 'none';
+            this.textContent = 'Show the Answer';
+            this.style.background = '#4c6ef5';
+        } else {
+            targetElement.style.display = 'block';
+            this.textContent = 'Hide the Answer';
+            this.style.background = '#e03131'; 
+        }
+    });
+});
+
+// REMOVED: labelCover.addEventListener('click', function() { this.style.display = 'none'; });
+
+go.addEventListener('click', draw);
+
+fxInput.addEventListener('keypress', function(e) {
+    if (e.key === 'Enter') draw();
+});
+domainInput.addEventListener('keypress', function(e) {
+    if (e.key === 'Enter') draw();
+});
+
+fxInput.addEventListener('input', updateFunctionPreview);
+
+window.addEventListener('load', function() {
+    updateFunctionPreview();
+    draw();
+});
+})();
+</script>
+</body>
+</html>
